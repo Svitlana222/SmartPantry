@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Приготовані рецепти</h2>
+
+{% for recipe in recipes %}
+  <div class="card mt10">
+    <h3>{{ recipe.title }}</h3>
+    <a href="/recipes/{{ recipe.id }}/" class="btn">
+      Відкрити
+    </a>
+  </div>
+{% empty %}
+  <p>Ще нічого не приготовано</p>
+{% endfor %}
+
+{% endblock %}

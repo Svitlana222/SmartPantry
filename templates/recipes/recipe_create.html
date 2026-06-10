@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>➕ Створити рецепт</h2>
+
+<div class="card">
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+
+  <label>Назва рецепта</label>
+  {{ form.title }}
+
+  <label>Опис</label>
+  {{ form.description }}
+
+  <label>Інструкція</label>
+  {{ form.instructions }}
+
+  <label>Кількість порцій</label>
+  {{ form.servings }}
+
+  <label>Фото страви</label>
+  {{ form.image }}
+
+  <label>Категорії</label>
+  <div class="mt10">
+    {{ form.categories }}
+  </div>
+
+
+  <div class="mt20">
+    <h3>Харчова цінність</h3>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+
+      <input
+        type="number"
+        name="calories"
+        class="input"
+        placeholder="Калорії (ккал)"
+      >
+
+      <input
+        type="number"
+        step="0.1"
+        name="protein"
+        class="input"
+        placeholder="Білки (г)"
+      >
+
+      <input
+        type="number"
+        step="0.1"
+        name="fat"
+        class="input"
+        placeholder="Жири (г)"
+      >
+
+      <input
+        type="number"
+        step="0.1"
+        name="carbs"
+        class="input"
+        placeholder="Вуглеводи (г)"
+      >
+
+    </div>
+  </div>
+
+  <div style="margin-top:15px;">
+    <button class="btn btn--primary" type="submit">
+      💾 Створити рецепт
+    </button>
+  </div>
+
+</form>
+
+</div>
+
+{% endblock %}

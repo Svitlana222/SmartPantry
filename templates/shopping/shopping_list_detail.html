@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card">
+
+  <h2>Список покупок</h2>
+
+  <p>
+    <strong>Назва:</strong> {{ sl.name|default:"Без назви" }} <br>
+    <strong>Статус:</strong>
+    {% if sl.status == "done" %}
+      <span style="color:green;">✔ Завершено</span>
+    {% else %}
+      <span style="color:orange;">Активний</span>
+    {% endif %}
+  </p>
+
+</section>
+
+<section class="card mt20">
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="buy_all">
+    <button class="btn btn--primary">Купив все</button>
+  </form>
+
+</section>
+
+
+<section class="card mt20">
+
+  <h3>Що потрібно купити</h3>
+
+  <ul class="list mt10">
+
+    {% for it in sl.items.all %}
+
+      <li class="row">
+
+        <!-- ✔ toggle -->
+        <form method="post" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="item_id" value="{{ it.id }}">
+          <button class="btn btn--ghost" type="submit">
+            {% if it.is_purchased %}✅{% else %}⬜{% endif %}
+          </button>
+        </form>
+
+        <div style="margin-left:10px;">
+
+          <strong>{{ it.ingredient.name }}</strong>
+          — {{ it.quantity }}
+
+          {% if it.is_purchased %}
+            <span style="color:green;">(куплено)</span>
+          {% else %}
+            <span style="color:red;">(не куплено)</span>
+          {% endif %}
+
+        </div>
+
+      </li>
+
+    {% empty %}
+      <li>Порожній список.</li>
+    {% endfor %}
+
+  </ul>
+
+</section>
+
+<section class="card mt20">
+
+  <h3>➕ Додати інгредієнт</h3>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <input type="hidden" name="action" value="add_item">
+
+    <input type="text" name="name" placeholder="Назва" class="input">
+    <input type="text" name="quantity" placeholder="Кількість" class="input">
+
+    <button class="btn btn--primary mt10">Додати</button>
+  </form>
+
+</section>
+
+
+{% endblock %}

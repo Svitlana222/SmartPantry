@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="card" style="max-width:700px; margin:0 auto;">
+
+  <h2>Новий пост</h2>
+
+  <h3 class="mt10">Спільнота: “{{ community.name }}”</h3>
+
+
+  {% if form.errors %}
+    <div class="card mt10" style="background:#ffe6e6; color:#c0392b;">
+      Перевірте правильність введених даних
+    </div>
+  {% endif %}
+
+
+  <form method="post" enctype="multipart/form-data" class="mt10">
+    {% csrf_token %}
+
+    <div class="form-group">
+      <label>Текст поста</label>
+      {{ form.content }}
+    </div>
+
+
+    {% if form.recipe %}
+      <div class="form-group mt10">
+        <label>🍽 Прив’язати рецепт</label>
+        {{ form.recipe }}
+      </div>
+    {% endif %}
+
+
+    <div class="form-group mt10">
+      <label>Фото (можна кілька)</label>
+      <input type="file" name="images" multiple class="input">
+    </div>
+
+
+    <button class="btn btn--primary mt10" type="submit">
+      Опублікувати
+    </button>
+
+  </form>
+
+  <div class="mt20">
+    <a href="/communities/{{ community.id }}/" class="btn btn--ghost">
+       Назад до спільноти
+    </a>
+  </div>
+
+</section>
+
+{% endblock %}

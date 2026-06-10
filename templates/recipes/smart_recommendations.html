@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card">
+    <h2>Aналіз</h2>
+
+    <p><strong>У вас є:</strong></p>
+
+    <div class="list mt10">
+        {% for ing in recommendations.user_ingredients %}
+            <div class="badge">{{ ing }}</div>
+        {% empty %}
+            <p>Комора порожня </p>
+        {% endfor %}
+    </div>
+</section>
+
+
+<section class="card mt20">
+
+    <h3> Рекомендовані страви</h3>
+
+    {% for item in recommendations.recipes %}
+        <div class="card mt10">
+
+
+            <h4>{{ item.recipe.title }}</h4>
+
+
+            {% if item.status == "full" %}
+                <p style="color:#2ecc71; font-weight:bold;">
+                    Можна готувати
+                </p>
+            {% elif item.status == "partial" %}
+                <p style="color:orange; font-weight:bold;">
+                    Частково вистачає інгредієнтів
+                </p>
+            {% else %}
+                <p style="color:#ff6b6b; font-weight:bold;">
+                    Не вистачає інгредієнтів
+                </p>
+            {% endif %}
+
+            <p>
+                Match: <b>{{ item.pantry_match }}%</b> |
+                AI: {{ item.score }} |
+                Content: {{ item.content_score }} |
+                CF: {{ item.cf_score }}
+            </p>
+
+            {% if item.have %}
+                <p style="color:#2ecc71;">
+                    ✔ Є: {{ item.have|join:", " }}
+                </p>
+            {% endif %}
+
+
+            {% if item.partial %}
+                <p style="color:orange;">
+                    Частково: {{ item.partial|join:", " }}
+                </p>
+            {% endif %}
+
+            {% if item.missing %}
+                <p style="color:#ff6b6b;">
+                   Треба докупити: {{ item.missing|join:", " }}
+                </p>
+            {% endif %}
+
+
+            <div style="margin-top:10px; display:flex; gap:10px;">
+
+                {% if item.can_cook %}
+                    <button class="btn btn--primary">
+                        Готувати
+                    </button>
+                {% else %}
+                    <button class="btn btn--warning">
+                        Додати в список покупок
+                    </button>
+                {% endif %}
+
+                <a href="/recipes/{{ item.recipe.id }}/" class="btn btn--ghost">
+                    Деталі
+                </a>
+
+            </div>
+
+        </div>
+
+    {% empty %}
+        <p>Немає доступних рецептів</p>
+    {% endfor %}
+
+</section>
+
+{% endblock %}

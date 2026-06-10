@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="uk">
+{% load static %}
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}SmartPantry{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="stylesheet" href="{% static 'styles.css' %}">
+</head>
+<body>
+
+<a class="skip" href="#content">Перейти до контенту</a>
+
+<header class="topbar">
+  <div class="container">
+    <div class="topbar__inner">
+
+      <!-- 🔹 ЛОГО -->
+      <a class="brand" href="/">
+        <span class="brand__mark"></span>
+        <span class="brand__text">
+          <span class="brand__title">SmartPantry</span>
+          <span class="brand__subtitle">Recipes • Pantry • Social</span>
+        </span>
+      </a>
+
+      <nav class="nav">
+        <a href="/" class="{% if request.path == '/' %}active{% endif %}">
+          Головна
+        </a>
+        <a href="/recipes/categories/">
+  Категорії
+</a>
+
+        <a href="/pantry/" class="{% if request.path|slice:':8' == '/pantry/' %}active{% endif %}">
+          Інвентар
+        </a>
+
+
+
+        <a href="/recipes/saved/" class="{% if request.path|slice:':16' == '/recipes/saved/' %}active{% endif %}">
+          Обране
+        </a>
+
+        <a href="/recipes/cooked/" class="{% if request.path|slice:':17' == '/recipes/cooked/' %}active{% endif %}">
+          Приготовані
+        </a>
+
+        <a href="/recipes/smart/" class="{% if request.path|slice:':15' == '/recipes/smart/' %}active{% endif %}">
+          Кухня
+        </a>
+
+        <a href="/social/" class="{% if request.path|slice:':8' == '/social/' %}active{% endif %}">
+          Спільнота
+        </a>
+          <a href="/accounts/profile/">
+  Профіль
+</a>
+      </nav>
+
+      <div class="actions">
+        {% if user.is_authenticated %}
+          <span class="pill">{{ user.username }}</span>
+
+
+          <a class="btn btn--primary" href="/recipes/create/">
+            ➕ Рецепт
+          </a>
+
+
+          <a class="btn btn--ghost" href="/recipes/smart/">
+            Що готувати
+          </a>
+
+         <form action="/accounts/logout/" method="post" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn--ghost">
+        Вийти
+    </button>
+</form>
+        {% else %}
+          <a class="btn btn--primary" href="/accounts/login/">Увійти</a>
+        {% endif %}
+
+        <button class="burger" onclick="toggleMobileNav()">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+
+    </div>
+
+
+    <div id="mobileNav" class="mobileNav">
+      <a href="/">Головна</a>
+      <a href="/pantry/">Інвентар</a>
+      <a href="/recipes/">Рецепти</a>
+
+      <a href="/recipes/saved/">Обране</a>
+      <a href="/recipes/cooked/">Приготовані</a>
+
+      <a href="/recipes/smart/">Кухня</a>
+
+      <a href="/social/">Спільнота</a>
+      <a href="/recipes/create/">➕ Додати рецепт</a>
+    </div>
+
+  </div>
+</header>
+
+
+{% if messages %}
+  <div class="container mt10">
+    {% for message in messages %}
+      <div class="card" style="background:#eafaf1; color:#27ae60;">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<main id="content" class="container">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__inner">
+      <div>© 2026 SmartPantry</div>
+      <div>Система рекомендацій рецептів • Соціальна платформа</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  function toggleMobileNav(){
+    const el = document.getElementById('mobileNav');
+    el.classList.toggle('mobileNav--open');
+  }
+</script>
+
+</body>
+</html>

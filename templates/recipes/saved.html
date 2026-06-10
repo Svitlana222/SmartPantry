@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2> Обрані рецепти</h2>
+
+{% for recipe in recipes %}
+<div class="card mt10">
+
+    <h3>{{ recipe.title }}</h3>
+
+    <p>Порції: {{ recipe.servings }}</p>
+
+
+    <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+
+
+        <button class="btn btn--primary" onclick="cookRecipe({{ recipe.id }})">
+            Приготувати
+        </button>
+
+
+        <a href="/recipes/{{ recipe.id }}/" class="btn">
+            📖 Відкрити рецепт
+        </a>
+
+    </div>
+
+</div>
+{% empty %}
+<p>Нема обраних рецептів 😢</p>
+{% endfor %}
+
+<!-- ================= JS ================= -->
+
+<script>
+
+async function cookRecipe(id){
+    try{
+        const res = await fetch(`/recipes/api/cook/${id}/`, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}"
+            }
+        });
+
+        const data = await res.json();
+
+        if(data.success){
+            alert(" Додано в приготовані");
+            location.reload();
+        } else {
+            alert("Помилка сервера");
+        }
+
+    } catch(e){
+        alert("Сервер не відповідає");
+    }
+}
+
+</script>
+
+{% endblock %}

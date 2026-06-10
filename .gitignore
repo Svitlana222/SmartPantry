@@ -1,0 +1,11 @@
+.idea/
+venv/
+staticfiles/
+db.sqlite3
+__pycache__/
+*.pyc
+Thumbs.db
+Desktop.ini
+.DS_Store
+.env
+*.local

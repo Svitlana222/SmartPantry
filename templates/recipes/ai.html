@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Розумні рекомендації</h2>
+
+<div class="card">
+    <b>У вас є:</b>
+    <div style="margin-top:5px;">
+        {{ user_ingredients|join:", " }}
+    </div>
+</div>
+
+{% for r in recipes %}
+<div class="card mt10">
+
+    <h3>{{ r.recipe.title }}</h3>
+
+    {% if r.status == "full" %}
+        <p style="color:green; font-weight:bold;">
+            🟢 Можна приготувати
+        </p>
+    {% elif r.status == "partial" %}
+        <p style="color:orange; font-weight:bold;">
+            🟡 Частково вистачає інгредієнтів
+        </p>
+    {% else %}
+        <p style="color:red; font-weight:bold;">
+            🔴 Не вистачає інгредієнтів
+        </p>
+    {% endif %}
+
+    <p>📊 Співпадіння: <b>{{ r.match_percent }}%</b></p>
+
+
+    {% if r.have %}
+    <p style="color:green;">
+        ✔ Є: {{ r.have|join:", " }}
+    </p>
+    {% endif %}
+
+    {% if r.partial %}
+    <p style="color:orange;">
+        ⚠ Частково: {{ r.partial|join:", " }}
+    </p>
+    {% endif %}
+
+
+    {% if r.missing %}
+    <p style="color:red;">
+        ❌ Треба докупити: {{ r.missing|join:", " }}
+    </p>
+    {% endif %}
+
+
+    <div style="margin-top:10px;">
+
+        {% if r.status == "full" %}
+            <button class="btn btn--primary">
+                Готувати
+            </button>
+        {% else %}
+            <button class="btn btn--warning">
+                🛒 Додати в список покупок
+            </button>
+        {% endif %}
+
+    </div>
+
+</div>
+{% empty %}
+<p>Нема рекомендацій 😢</p>
+{% endfor %}
+
+{% endblock %}

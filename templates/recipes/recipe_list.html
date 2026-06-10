@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="admin-wrapper">
+
+    <div class="admin-header">
+        <h2>Управління рецептами</h2>
+
+        <input type="text"
+               id="search"
+               class="admin-search"
+               placeholder="Пошук рецепту..."
+               onkeyup="loadRecipes()">
+    </div>
+
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Назва</th>
+                <th>Категорії</th>
+                <th>Порції</th>
+                <th>Дата</th>
+                <th>Дії</th>
+            </tr>
+        </thead>
+        <tbody id="recipeTable"></tbody>
+    </table>
+
+    <div class="pagination">
+        <button onclick="prevPage()">‹</button>
+        <span id="pageInfo"></span>
+        <button onclick="nextPage()">›</button>
+    </div>
+
+</section>
+
+
+<!-- ================= MODAL ================= -->
+
+<div id="editModal" class="modal">
+  <div class="modal-content">
+
+    <h3>Редагування рецепту</h3>
+
+    <input type="hidden" id="editId">
+
+    <label>Назва</label>
+    <input type="text" id="editTitle" class="input">
+
+    <label>Інструкція</label>
+    <textarea id="editInstructions" rows="4" class="input"></textarea>
+
+    <label>Порції</label>
+    <input type="number" id="editServings" class="input">
+
+    <hr style="margin:20px 0; opacity:.2;">
+
+    <h4>Інгредієнти</h4>
+
+    <div id="ingredientList"></div>
+
+    <div style="display:flex; gap:8px; margin-top:10px;">
+        <input type="text" id="newIngredientName" placeholder="Назва" class="input">
+        <input type="number" id="newIngredientQty" placeholder="Кількість" class="input">
+
+        <select id="newIngredientUnit" class="input">
+            <option value="g">г</option>
+            <option value="kg">кг</option>
+            <option value="ml">мл</option>
+            <option value="l">л</option>
+            <option value="pcs">шт</option>
+        </select>
+
+        <button class="btn" onclick="addIngredient()">+</button>
+    </div>
+
+    <div style="margin-top:20px; display:flex; gap:10px;">
+      <button class="btn btn--primary" onclick="saveEdit()">Зберегти</button>
+      <button class="btn btn--ghost" onclick="closeModal()">Скасувати</button>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+let currentPage = 1;
+
+async function loadRecipes(){
+    const q = document.getElementById("search").value;
+
+    const res = await fetch(`/recipes/table/api/?q=${encodeURIComponent(q)}&page=${currentPage}`);
+    const data = await res.json();
+
+    const tbody = document.getElementById("recipeTable");
+    tbody.innerHTML = "";
+
+    data.recipes.forEach(r => {
+
+        const safeTitle = (r.title || "").replace(/`/g, "\\`");
+        const safeInstructions = (r.instructions || "").replace(/`/g, "\\`");
+
+        tbody.innerHTML += `
+            <tr>
+                <td>${r.id}</td>
+                <td>${r.title}</td>
+                <td>${(r.categories || []).join(", ")}</td>
+                <td>${r.servings || 1}</td>
+                <td>${r.created}</td>
+
+                <td style="display:flex; gap:5px;">
+
+                    <a href="/recipes/${r.id}/" class="action-btn">
+                        📖
+                    </a>
+
+                    <button class="action-btn action-edit"
+                        onclick="editRecipe(${r.id}, \`${safeTitle}\`, \`${safeInstructions}\`, ${r.servings || 1})">
+                        ✏
+                    </button>
+
+                    <button class="action-btn action-delete"
+                        onclick="deleteRecipe(${r.id})">
+                        ✖
+                    </button>
+
+                </td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("pageInfo").innerText =
+        `Сторінка ${data.page} з ${data.total_pages}`;
+}
+
+
+function nextPage(){
+    currentPage++;
+    loadRecipes();
+}
+
+function prevPage(){
+    if(currentPage > 1){
+        currentPage--;
+        loadRecipes();
+    }
+}
+
+
+async function deleteRecipe(id){
+    await fetch(`/recipes/api/delete/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        }
+    });
+
+    loadRecipes();
+}
+
+
+function editRecipe(id, title, instructions, servings){
+    document.getElementById("editId").value = id;
+    document.getElementById("editTitle").value = title;
+    document.getElementById("editInstructions").value = instructions;
+    document.getElementById("editServings").value = servings;
+
+    document.getElementById("editModal").style.display = "flex";
+
+    loadIngredients(id);
+}
+
+function closeModal(){
+    document.getElementById("editModal").style.display = "none";
+}
+
+
+async function saveEdit(){
+    const id = document.getElementById("editId").value;
+    const title = document.getElementById("editTitle").value;
+    const instructions = document.getElementById("editInstructions").value;
+    const servings = document.getElementById("editServings").value;
+
+    await fetch(`/recipes/api/update/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: `title=${encodeURIComponent(title)}&instructions=${encodeURIComponent(instructions)}&servings=${servings}`
+    });
+
+    closeModal();
+    loadRecipes();
+}
+
+
+async function loadIngredients(recipeId){
+    const res = await fetch(`/recipes/api/${recipeId}/ingredients/`);
+    const data = await res.json();
+
+    const container = document.getElementById("ingredientList");
+    container.innerHTML = "";
+
+    data.ingredients.forEach(i => {
+        container.innerHTML += `
+            <div class="row" style="justify-content:space-between;">
+                <span>
+                    ${i.name} (${i.quantity} ${i.unit || ""})
+                </span>
+                <button class="action-btn action-delete"
+                    onclick="deleteIngredient(${i.id})">✖</button>
+            </div>
+        `;
+    });
+}
+
+
+async function addIngredient(){
+    const recipeId = document.getElementById("editId").value;
+    const name = document.getElementById("newIngredientName").value;
+    const qty = document.getElementById("newIngredientQty").value;
+    const unit = document.getElementById("newIngredientUnit").value;
+
+    if(!name) return;
+
+    await fetch(`/recipes/api/${recipeId}/ingredients/add/`, {
+        method:"POST",
+        headers:{
+            "X-CSRFToken":"{{ csrf_token }}",
+            "Content-Type":"application/x-www-form-urlencoded"
+        },
+        body:`name=${encodeURIComponent(name)}&quantity=${qty}&unit=${unit}`
+    });
+
+    document.getElementById("newIngredientName").value="";
+    document.getElementById("newIngredientQty").value="";
+
+    loadIngredients(recipeId);
+}
+
+
+async function deleteIngredient(id){
+    await fetch(`/recipes/api/ingredient/delete/${id}/`, {
+        method:"POST",
+        headers:{
+            "X-CSRFToken":"{{ csrf_token }}"
+        }
+    });
+
+    const recipeId = document.getElementById("editId").value;
+    loadIngredients(recipeId);
+}
+
+
+loadRecipes();
+
+</script>
+
+{% endblock %}

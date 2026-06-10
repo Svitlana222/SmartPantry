@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Мій інвентар</h2>
+
+<div class="card">
+
+    <input
+        type="text"
+        id="search"
+        class="input"
+        placeholder="Пошук інгредієнтів..."
+        onkeyup="loadPantry()"
+    >
+
+    <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+        <input type="text" id="name" class="input" placeholder="Назва інгредієнта">
+
+        <input type="number" id="quantity" class="input" placeholder="Кількість">
+
+        <select id="unit" class="input">
+            <option value="g">г</option>
+            <option value="kg">кг</option>
+            <option value="ml">мл</option>
+            <option value="l">л</option>
+            <option value="pcs">шт</option>
+        </select>
+
+        <button class="btn btn--primary" onclick="addItem()">Додати</button>
+    </div>
+
+</div>
+
+
+<ul id="pantryList" class="list mt10"></ul>
+
+<script>
+
+async function loadPantry(){
+    const q = document.getElementById("search").value;
+
+    const res = await fetch(`/pantry/api/?q=${q}`);
+    const data = await res.json();
+
+    const list = document.getElementById("pantryList");
+    list.innerHTML = "";
+
+    data.items.forEach(item => {
+
+        let color = "black";
+
+        if(item.quantity <= 0){
+            color = "red";
+        } else if(item.quantity < 2){
+            color = "orange";
+        } else {
+            color = "green";
+        }
+
+
+        let unitText = item.unit;
+
+        if(item.unit === "g") unitText = "г";
+        else if(item.unit === "kg") unitText = "кг";
+        else if(item.unit === "ml") unitText = "мл";
+        else if(item.unit === "l") unitText = "л";
+        else if(item.unit === "pcs") unitText = "шт";
+
+        let qty = parseFloat(item.quantity || 0).toFixed(1);
+
+        list.innerHTML += `
+            <li class="row" style="justify-content:space-between; align-items:center;">
+
+                <div>
+                    <b>${item.name}</b>
+
+                    <div style="font-size:12px; color:${color};">
+                        ${qty} ${unitText}
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:5px;">
+                    <button class="btn btn--danger" onclick="deleteItem(${item.id})">
+                        ❌
+                    </button>
+                </div>
+
+            </li>
+        `;
+    });
+}
+
+
+async function addItem(){
+    const name = document.getElementById("name").value;
+    const quantity = document.getElementById("quantity").value;
+    const unit = document.getElementById("unit").value;
+
+    if(!name || !quantity){
+        alert("Заповни всі поля");
+        return;
+    }
+
+    await fetch("/pantry/create/", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: `name=${encodeURIComponent(name)}&quantity=${quantity}&unit=${unit}`
+    });
+
+    // очищення полів
+    document.getElementById("name").value = "";
+    document.getElementById("quantity").value = "";
+
+    loadPantry();
+}
+
+
+async function deleteItem(id){
+    await fetch(`/pantry/delete/${id}/`, {
+        method: "POST",
+        headers: { "X-CSRFToken": "{{ csrf_token }}" }
+    });
+
+    loadPantry();
+}
+
+
+loadPantry();
+
+</script>
+
+{% endblock %}

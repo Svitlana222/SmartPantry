@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card">
+  <h2>Спільноти</h2>
+</section>
+
+
+<section class="card mt20">
+  <a href="/communities/create/" class="btn btn--primary">
+    ➕ Створити спільноту
+  </a>
+</section>
+
+{% if create_mode %}
+<section class="card mt20">
+
+  <h3>Нова спільнота</h3>
+
+  {% if form.errors %}
+    <div class="card mt10" style="background:#ffe6e6; color:#c0392b;">
+      ❌ Помилка при створенні
+    </div>
+  {% endif %}
+
+  <form method="post" class="mt10">
+    {% csrf_token %}
+    {{ form.as_p }}
+
+    <button class="btn btn--primary mt10" type="submit">
+      💾 Створити
+    </button>
+  </form>
+
+</section>
+{% endif %}
+
+
+<section class="card mt20">
+  <input
+    type="text"
+    id="search"
+    class="input"
+    placeholder="Пошук спільноти..."
+    onkeyup="filterCommunities()"
+  >
+</section>
+
+
+<section class="card mt20">
+
+  <h3>Усі спільноти</h3>
+
+  <div id="communityList">
+
+    {% for c in communities %}
+      <div class="card mt10 community-item">
+
+        <strong>
+          <a href="/communities/{{ c.id }}/">
+            {{ c.name }}
+          </a>
+        </strong>
+
+        <div class="meta mt5">
+          {{ c.description }}
+        </div>
+
+
+        {% if c.members %}
+          <div class="mt5">
+            Учасників: {{ c.members.count }}
+          </div>
+        {% endif %}
+
+      </div>
+    {% empty %}
+      <p>Спільнот немає.</p>
+    {% endfor %}
+
+  </div>
+
+</section>
+
+
+<script>
+function filterCommunities() {
+  const input = document.getElementById("search").value.toLowerCase();
+  const items = document.getElementsByClassName("community-item");
+
+  for (let i = 0; i < items.length; i++) {
+    const text = items[i].innerText.toLowerCase();
+    items[i].style.display = text.includes(input) ? "" : "none";
+  }
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Профіль</h2>
+
+<div class="card">
+
+    {% if user.profile.avatar %}
+        <img src="{{ user.profile.avatar.url }}" style="max-width:150px;">
+    {% endif %}
+
+    <p><b>Логін:</b> {{ user.username }}</p>
+    <p><b>Email:</b> {{ user.email }}</p>
+
+    <p>{{ user.profile.bio }}</p>
+
+    <div style="margin-top:10px;">
+        <a href="/accounts/profile/edit/" class="btn">Редагувати</a>
+        <a href="/accounts/profile/password/" class="btn">Змінити пароль</a>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card">
+
+    <h1>📚 Мої рецепти</h1>
+
+    <p class="meta">
+        Тут можна переглядати та видаляти рецепти
+    </p>
+
+</div>
+
+
+{% for recipe in recipes %}
+
+<div class="card mt20">
+
+    <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:20px;
+        flex-wrap:wrap;
+    ">
+
+        <!-- ЛІВА ЧАСТИНА -->
+        <div>
+
+            <h2 style="margin-bottom:10px;">
+                {{ recipe.title }}
+            </h2>
+
+            {% if recipe.image %}
+                <img
+                    src="{{ recipe.image.url }}"
+                    style="
+                        width:220px;
+                        border-radius:12px;
+                        margin-bottom:10px;
+                    "
+                >
+            {% endif %}
+
+            <div class="meta">
+                📅 {{ recipe.created_at|date:"d.m.Y H:i" }}
+            </div>
+
+            <div style="margin-top:10px;">
+                🍽 Порцій: {{ recipe.servings }}
+            </div>
+
+            <div style="margin-top:10px;">
+                ❤️ Лайків: {{ recipe.likes.count }}
+            </div>
+
+            <div style="margin-top:10px;">
+                {% for c in recipe.categories.all %}
+                    <span class="badge">
+                        {{ c.name }}
+                    </span>
+                {% empty %}
+                    <span class="meta">
+                        Без категорії
+                    </span>
+                {% endfor %}
+            </div>
+
+        </div>
+
+
+        <!-- ПРАВА ЧАСТИНА -->
+        <div style="
+            display:flex;
+            flex-direction:column;
+            gap:10px;
+            min-width:220px;
+        ">
+
+            <a
+                href="/recipes/{{ recipe.id }}/"
+                class="btn btn--primary"
+            >
+                👁 Відкрити
+            </a>
+
+            <a
+                href="/recipes/{{ recipe.id }}/ingredients/"
+                class="btn btn--ghost"
+            >
+                ✏ Редагувати
+            </a>
+
+            <button
+                onclick="deleteRecipe({{ recipe.id }})"
+                class="btn"
+                style="
+                    background:#e53935;
+                    color:white;
+                "
+            >
+                🗑 Видалити
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% empty %}
+
+<div class="card mt20">
+
+    <h3>Рецептів поки немає</h3>
+
+</div>
+
+{% endfor %}
+
+
+<script>
+
+async function deleteRecipe(id){
+
+    const ok = confirm(
+        "Видалити рецепт?"
+    );
+
+    if(!ok) return;
+
+    const res = await fetch(
+        `/recipes/api/delete/${id}/`,
+        {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}"
+            }
+        }
+    );
+
+    const data = await res.json();
+
+    if(data.success){
+        location.reload();
+    }
+}
+
+</script>
+
+{% endblock %}

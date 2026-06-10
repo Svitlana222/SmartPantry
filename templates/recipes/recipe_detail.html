@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+{% load custom_filters %}
+
+{% block content %}
+
+<div class="card">
+
+    <h2>{{ recipe.title }}</h2>
+
+    {% if recipe.image %}
+        <img src="{{ recipe.image.url }}" style="max-width:300px; border-radius:10px;">
+    {% endif %}
+
+    <p>{{ recipe.description }}</p>
+
+    <p><b>Порції:</b> {{ recipe.servings }}</p>
+
+    {% if avg_rating %}
+        <p>Середня оцінка: <b>{{ avg_rating|floatformat:1 }}</b></p>
+    {% endif %}
+
+    <p>Лайків: {{ recipe.likes.count }}</p>
+
+    <p>
+        <b>Категорії:</b>
+        {% for c in recipe.categories.all %}
+            <span class="badge">{{ c.name }}</span>
+        {% empty %}
+            Немає
+        {% endfor %}
+    </p>
+
+</div>
+
+
+<!-- 🍎 ХАРЧОВА ЦІННІСТЬ -->
+<div class="card mt10">
+    <h3>Харчова цінність</h3>
+
+    <div style="display:flex; gap:20px; flex-wrap:wrap;">
+     <div><b>Калорії:</b> {{ nutrition.calories }} ккал</div>
+<div><b>Білки:</b> {{ nutrition.protein }} г</div>
+<div><b>Жири:</b> {{ nutrition.fat }} г</div>
+<div><b>Вуглеводи:</b> {{ nutrition.carbs }} г</div>
+    </div>
+</div>
+
+
+<!-- 🧾 ІНГРЕДІЄНТИ -->
+<div class="card mt10">
+
+<h3>Інгредієнти</h3>
+
+<ul class="list">
+  {% for ri in ingredients %}
+
+    {% with have=pantry|get_item:ri.ingredient.id %}
+    <li class="row"
+        style="justify-content:space-between;
+        padding:10px;
+        border-radius:8px;
+        margin-bottom:6px;
+
+        {% if have and have >= ri.quantity %}
+            background:#e8ffe8;
+        {% else %}
+            background:#ffe8e8;
+        {% endif %}
+        ">
+
+        <div>
+            <b>{{ ri.ingredient.name }}</b>
+            <div style="font-size:12px;color:gray;">
+                {{ ri.quantity }} {{ ri.ingredient.unit }}
+            </div>
+
+            <div style="font-size:12px;">
+                {% if have and have >= ri.quantity %}
+                    Є в інвентарі
+                {% else %}
+                    Немає в інвентарі
+                {% endif %}
+            </div>
+        </div>
+
+        <div>
+            {% if ri.is_critical %}
+                <span style="color:red;">ВАЖЛИВО</span>
+            {% endif %}
+        </div>
+
+    </li>
+    {% endwith %}
+
+  {% endfor %}
+</ul>
+
+<a href="/recipes/add-from-pantry/{{ recipe.id }}/" class="btn btn--ghost mt10">
+    Додати з інвентарю
+</a>
+
+</div>
+
+
+<!-- 🔥 ДОДАВАННЯ ІНГРЕДІЄНТА -->
+<div class="card mt10">
+
+<h3>Додати інгредієнт</h3>
+
+<form onsubmit="addIngredient(event); return false;">
+    {% csrf_token %}
+
+    <!-- 🔍 АВТОПОШУК -->
+    <div style="position:relative;">
+        <label>Інгредієнт</label>
+        <input type="text" name="name" id="ingredientInput" class="input" autocomplete="off">
+
+        <div id="suggestions" style="
+            position:absolute;
+            width:100%;
+            background:white;
+            border:1px solid #ccc;
+            z-index:1000;
+        "></div>
+    </div>
+
+    <div>
+     <label>Кількість</label>
+<input type="number" id="quantityInput" name="quantity" class="input">
+    </div>
+
+  <div>
+    <label>Одиниця вимірювання</label>
+    <select name="unit" class="input">
+        <option value="g">грам</option>
+        <option value="kg">кілограм</option>
+        <option value="ml">мілілітр</option>
+        <option value="l">літр</option>
+        <option value="pcs">штука</option>
+    </select>
+</div>
+
+    <div>
+        <label>Важливість</label>
+        {{ form.weight }}
+    </div>
+
+
+
+    <button class="btn btn--primary mt10">
+        Додати
+    </button>
+
+</form>
+
+</div>
+
+
+<!-- 👨‍🍳 ПРИГОТУВАННЯ -->
+<div class="card mt10">
+<h3>Приготування</h3>
+
+<pre class="instructions">
+{{ recipe.instructions }}
+</pre>
+
+</div>
+
+
+<!-- ⚡ ДІЇ -->
+<div class="card mt10">
+
+<h3>Дії</h3>
+
+<button class="btn btn--primary" onclick="wantRecipe({{ recipe.id }})">
+    Готувати
+</button>
+
+<button class="btn btn--warning" onclick="addToPantry({{ recipe.id }})">
+    Додати в інвентар
+</button>
+
+<select id="communitySelect" class="input" style="max-width:250px;">
+    <option value="">Оберіть спільноту</option>
+    {% for c in communities %}
+        <option value="{{ c.id }}">{{ c.name }}</option>
+    {% endfor %}
+</select>
+
+<button class="btn btn--primary" onclick="shareRecipe({{ recipe.id }})">
+    Поділитися
+</button>
+
+
+
+
+</div>
+
+<div class="card mt10">
+
+<h3> Відгуки зі спільнот</h3>
+
+{% if posts %}
+
+  {% for p in posts %}
+    <div class="card mt10">
+
+      <div style="display:flex; gap:10px; align-items:center;">
+        <strong>{{ p.author.username }}</strong>
+
+        <span style="font-size:12px; color:#777;">
+          {{ p.created_at|date:"d.m.Y H:i" }}
+        </span>
+
+        <span style="font-size:12px; color:#999;">
+          ({{ p.community.name }})
+        </span>
+      </div>
+
+      <div class="mt5">
+        {{ p.content }}
+      </div>
+
+    </div>
+
+
+    {% for c in p.comments.all %}
+      <div style="margin-left:20px; margin-top:5px;">
+
+        <strong>{{ c.user.username }}</strong>:
+        {{ c.text }}
+
+      </div>
+    {% endfor %}
+
+  {% endfor %}
+
+{% else %}
+  <p>Нема відгуків зі спільнот 😢</p>
+{% endif %}
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<style>
+.toast{
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #27ae60;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 8px;
+  opacity: 0;
+  transition: .3s;
+}
+.toast.show{ opacity:1; }
+
+.suggestion-item{
+    padding:8px;
+    cursor:pointer;
+}
+.suggestion-item:hover{
+    background:#f0f0f0;
+}
+</style>
+
+
+<script>
+
+
+const input = document.getElementById("ingredientInput");
+const box = document.getElementById("suggestions");
+
+input.addEventListener("input", async () => {
+    const q = input.value;
+
+    if(q.length < 2){
+        box.innerHTML = "";
+        return;
+    }
+
+    const res = await fetch(`/recipes/ingredients/search/?q=${q}`);
+    const data = await res.json();
+
+    box.innerHTML = data.results.map(i =>
+        `<div class="suggestion-item" onclick="selectIngredient('${i.name}')">
+            ${i.name}
+        </div>`
+    ).join("");
+});
+
+function selectIngredient(name){
+    input.value = name;
+    box.innerHTML = "";
+}
+
+
+function showToast(text){
+    const el = document.getElementById("toast");
+    el.innerText = text;
+    el.classList.add("show");
+
+    setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+
+async function wantRecipe(id){
+  const res = await fetch(`/recipes/api/cook/${id}/`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {"X-CSRFToken": "{{ csrf_token }}"}
+});
+
+    const data = await res.json();
+
+    if(data.success){
+        showToast("Готово!");
+        location.reload();
+    } else {
+        showToast("Не вистачає: " + data.missing.join(", "));
+    }
+}
+function getCSRF(){
+    return document.cookie
+        .split('; ')
+        .find(row => row.startsWith('csrftoken='))
+        ?.split('=')[1];
+}
+async function addToPantry(id){
+    await fetch(`/recipes/api/add-to-pantry/${id}/`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"X-CSRFToken": "{{ csrf_token }}"}
+    });
+
+    showToast("Додано в інвентар");
+    location.reload();
+}
+
+async function shareRecipe(id){
+
+    const communityId = document.getElementById("communitySelect").value;
+
+    if(!communityId){
+        showToast("❗ Обери спільноту");
+        return;
+    }
+
+    try{
+        const res = await fetch(`/social/share/`, {
+            method: "POST",
+            credentials: "same-origin",
+
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": "{{ csrf_token }}"
+            },
+            body: JSON.stringify({
+                recipe_id: id,
+                community_id: communityId
+            })
+        });
+
+        console.log("STATUS:", res.status);
+
+        if(!res.ok){
+            showToast("❌ Сервер відхилив (CSRF/403)");
+            return;
+        }
+
+        const data = await res.json();
+
+        if(data.success){
+            showToast("✅ Опубліковано");
+        } else {
+            showToast("❌ Помилка сервера");
+        }
+
+    } catch(e){
+        console.error(e);
+        showToast("❌ JS помилка");
+    }
+}
+
+
+async function addMissing(recipeId){
+    const res = await fetch(`/recipes/api/pantry/missing/${recipeId}/`, {
+        method: "POST",
+       credentials: "same-origin",
+headers: {
+    "X-CSRFToken": "{{ csrf_token }}"
+}
+    });
+
+    const data = await res.json();
+
+    if(data.success){
+        showToast("Додано в інвентар");
+        location.reload();
+    }
+}
+async function addIngredient(e){
+    e.preventDefault();
+
+    const name = document.getElementById("ingredientInput").value;
+    const quantity = document.getElementById("quantityInput").value;
+    const unit = document.querySelector("[name=unit]").value;
+
+   const res = await fetch(`/recipes/api/{{ recipe.id }}/ingredients/add/`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+        "X-CSRFToken": "{{ csrf_token }}",
+        "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: `name=${encodeURIComponent(name)}&quantity=${encodeURIComponent(quantity)}&unit=${encodeURIComponent(unit)}`
+});
+
+    const data = await res.json();
+
+    if(data.success){
+        showToast("Інгредієнт додано");
+        location.reload();
+    } else {
+        showToast("Помилка додавання");
+    }
+}
+</script>
+
+{% endblock %}

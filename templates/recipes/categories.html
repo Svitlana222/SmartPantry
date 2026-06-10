@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Категорії рецептів</h2>
+
+<div class="card mt10">
+
+  {% for c in categories %}
+    <div class="card mt10" style="display:flex; justify-content:space-between; align-items:center;">
+
+      <div>
+        <b>{{ c.name }}</b>
+      </div>
+
+      <a href="/recipes/categories/{{ c.id }}/" class="btn btn--primary">
+        Відкрити
+      </a>
+
+    </div>
+  {% empty %}
+    <p>Категорій немає</p>
+  {% endfor %}
+
+</div>
+
+{% endblock %}

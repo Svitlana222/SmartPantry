@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Головна • SmartPantry{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+  <div class="hero__content">
+    <h1 class="h1">Розумна комора та рецепти — в одному місці</h1>
+    <p class="lead">
+      Додавай продукти, отримуй рецепти під наявні інгредієнти та формуй список покупок автоматично.
+      Плюс — спільнота, фото страв і оцінювання.
+    </p>
+
+    <div class="hero__cta">
+      <a class="btn btn--primary" href="/pantry/">Перейти до комори</a>
+      <a class="btn" href="/recipes/">Переглянути рецепти</a>
+    </div>
+  </div>
+</section>
+
+<div class="grid">
+  <section class="card">
+    <h2>Як це працює</h2>
+    <p>
+      Користувач веде перелік продуктів у коморі. Система порівнює їх з інгредієнтами рецептів і
+      показує, що можна приготувати вже зараз, а для решти — створює список покупок.
+    </p>
+
+    <div class="kpi">
+      <div class="chip">
+        <div class="v">Комора</div>
+        <div class="t">контроль продуктів</div>
+      </div>
+      <div class="chip">
+        <div class="v">Рецепти</div>
+        <div class="t">пошук + підбір</div>
+      </div>
+      <div class="chip">
+        <div class="v">Покупки</div>
+        <div class="t">автосписок</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h3>Швидкі дії</h3>
+    <p>Почни з комори: додай інгредієнти — і система зможе підбирати страви.</p>
+
+    <div class="mt16" style="display:flex; gap:10px; flex-wrap:wrap;">
+      <a class="btn btn--primary" href="/pantry/">Додати продукти</a>
+      <a class="btn" href="/shopping/">Мій список покупок</a>
+    </div>
+  </aside>
+</div>
+
+{% endblock %}

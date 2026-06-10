@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card">
+  <h2>Мої списки покупок</h2>
+</section>
+
+<section class="card mt20">
+  <h3>➕ Створити список</h3>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create_list">
+
+    <input
+      type="text"
+      name="name"
+      placeholder="Назва списку (наприклад: Святкова вечеря)"
+      class="input"
+      required
+    >
+
+    <button class="btn btn--primary mt10">
+      Створити
+    </button>
+  </form>
+</section>
+
+<section class="card mt20">
+
+  <h3>Ваші списки</h3>
+
+  {% for sl in lists %}
+    <div class="card mt10">
+
+      <!-- 🔗 ПЕРЕХІД У СПИСОК -->
+      <a href="/shopping/{{ sl.id }}/">
+        <strong>{{ sl.name|default:"Без назви" }}</strong>
+      </a>
+
+      <div class="meta mt5">
+         {{ sl.created_at|date:"d.m.Y H:i" }} <br>
+
+        {% if sl.status == "done" %}
+          <span style="color:green;">✔ Завершено</span>
+        {% else %}
+          <span style="color:orange;">🟡 Активний</span>
+        {% endif %}
+      </div>
+
+      <div class="mt5">
+        Товарів: {{ sl.items.count }}
+      </div>
+
+
+      <div class="mt10" style="display:flex; gap:10px; flex-wrap:wrap;">
+
+
+        <button class="btn btn--danger" onclick="deleteList({{ sl.id }})">
+          Видалити
+        </button>
+
+        {% if sl.status != "done" %}
+        <button class="btn btn--ghost" onclick="finishList({{ sl.id }})">
+          ✔ Завершити
+        </button>
+        {% endif %}
+
+      </div>
+
+    </div>
+
+  {% empty %}
+    <p>Списків немає.</p>
+  {% endfor %}
+
+</section>
+
+<script>
+
+async function deleteList(id){
+    if(!confirm("Видалити список?")) return;
+
+    await fetch(`/recipes/api/shopping/delete/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        }
+    });
+
+    location.reload();
+}
+
+
+async function finishList(id){
+    await fetch(`/recipes/api/shopping/finish/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        }
+    });
+
+    location.reload();
+}
+
+</script>
+
+{% endblock %}

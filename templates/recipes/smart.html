@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Що можна приготувати</h2>
+
+
+
+<input
+type="text"
+id="searchRecipes"
+class="input"
+placeholder="🔍 Пошук рецепту..."
+style="margin:10px 0; width:100%;"
+onkeyup="filterRecipes()"
+
+>
+
+<div style="margin-bottom: 20px;">
+    <p>Система аналізує ваші інгредієнти та показує можливі страви</p>
+</div>
+
+{% for item in recommendations %}
+
+<div class="card mt10 recipe-item" style="padding:15px; border-radius:10px;">
+
+  <h3>{{ item.recipe.title }}</h3>
+
+{% if item.status == "full" %} <p style="color:green; font-weight:bold;">🟢 Можна приготувати</p>
+{% elif item.status == "partial" %} <p style="color:orange; font-weight:bold;">🟡 Частково вистачає інгредієнтів</p>
+{% else %} <p style="color:red; font-weight:bold;">🔴 Не вистачає інгредієнтів</p>
+{% endif %}
+
+  <p>📊 Співпадіння: <b>{{ item.match_percent }}%</b></p>
+
+  <p>
+    Є: {{ item.have_count }} |
+    Треба: {{ item.missing_count }}
+  </p>
+
+{% if item.have %} <p style="color:green;">✔ Є: {{ item.have|join:", " }}</p>
+{% endif %}
+
+{% if item.partial %} <p style="color:orange;">Частково: {{ item.partial|join:", " }}</p>
+{% endif %}
+
+{% if item.missing %} <p style="color:red;">❌ Треба докупити: {{ item.missing|join:", " }}</p>
+{% endif %}
+
+  <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+
+```
+<button class="btn btn--primary" onclick="cookRecipe({{ item.recipe.id }})">
+    Готувати
+</button>
+
+<button class="btn btn--warning" onclick="addToPantry({{ item.recipe.id }})">
+    Додати інгредієнти
+</button>
+
+<button class="btn" onclick="wantRecipe({{ item.recipe.id }})">
+    Хочу приготувати
+</button>
+
+<a href="/recipes/{{ item.recipe.id }}/" class="btn">
+    Відкрити рецепт
+</a>
+```
+
+  </div>
+
+</div>
+{% empty %}
+<p>Нема доступних рецептів</p>
+{% endfor %}
+
+
+
+<script>
+function getCSRF(){
+    return document.cookie
+        .split('; ')
+        .find(row => row.startsWith('csrftoken='))?.split('=')[1];
+}
+</script>
+
+<script>
+
+function filterRecipes(){
+    const input = document.getElementById("searchRecipes").value.toLowerCase();
+    const items = document.getElementsByClassName("recipe-item");
+
+    for(let i = 0; i < items.length; i++){
+        const text = items[i].innerText.toLowerCase();
+
+        if(text.includes(input)){
+            items[i].style.display = "";
+        } else {
+            items[i].style.display = "none";
+        }
+    }
+}
+
+async function wantRecipe(id){
+    try{
+        const res = await fetch(`/recipes/api/save/${id}/`, {
+            method: "POST",
+            headers: {"X-CSRFToken": getCSRF()}
+        });
+
+        const data = await res.json();
+
+        if(data.success){
+            alert("Додано в 'Хочу приготувати'");
+        } else {
+            alert("❌ Помилка сервера");
+        }
+
+    } catch(e){
+        alert("❌ Сервер не відповідає");
+    }
+}
+
+async function addToPantry(id){
+    try{
+        const res = await fetch(`/recipes/api/add-to-pantry/${id}/`, {
+            method: "POST",
+            headers: {"X-CSRFToken": getCSRF()}
+        });
+
+        if(!res.ok){
+            alert("❌ Сервер відхилив (CSRF/403)");
+            return;
+        }
+
+        const data = await res.json();
+
+        if(data.success){
+            if(data.added > 0){
+                alert(`🧺 Додано ${data.added} інгредієнтів`);
+            } else {
+                alert("✔ Вже все є в коморі");
+            }
+
+            location.href = "/recipes/smart/?t=" + Date.now();
+        }
+
+    } catch(e){
+        console.error(e);
+        alert("❌ JS помилка");
+    }
+}
+
+
+async function cookRecipe(id){
+    try{
+        const res = await fetch(`/recipes/api/cook/${id}/`, {
+            method: "POST",
+            headers: {"X-CSRFToken": getCSRF()}
+        });
+
+        const data = await res.json();
+
+        if(data.success){
+            alert("Приготовано!");
+            location.reload();
+        } else {
+            alert("❌ Помилка");
+        }
+
+    } catch(e){
+        alert("❌ Сервер не відповідає");
+    }
+}
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Редагувати профіль</h2>
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <input type="text" name="username" value="{{ user.username }}" class="input">
+    <input type="email" name="email" value="{{ user.email }}" class="input">
+
+    <textarea name="bio" class="input">{{ user.profile.bio }}</textarea>
+
+    <input type="file" name="avatar">
+
+    <button class="btn btn--primary">Зберегти</button>
+</form>
+
+{% endblock %}

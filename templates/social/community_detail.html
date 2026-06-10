@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="card">
+
+  <h2>{{ community.name }}</h2>
+  <p>{{ community.description }}</p>
+
+  {% if not is_member %}
+    <a href="/communities/{{ community.id }}/join/" class="btn btn--primary mt10">
+      ➕ Приєднатися
+    </a>
+  {% else %}
+    <span style="color:green;">✔ Ви учасник</span>
+  {% endif %}
+
+</section>
+
+
+<section class="card mt20">
+  <a href="/communities/{{ community.id }}/post/" class="btn btn--primary">
+    ➕ Новий пост
+  </a>
+</section>
+
+
+<section class="card mt20">
+
+  <h3>Пости спільноти</h3>
+
+  {% for p in posts %}
+    <div class="card mt10">
+
+      <div style="display:flex; align-items:center; gap:10px;">
+
+        {% if p.author.profile and p.author.profile.avatar %}
+          <img
+            src="{{ p.author.profile.avatar.url }}"
+            style="
+              width:40px;
+              height:40px;
+              border-radius:50%;
+              object-fit:cover;
+            "
+          >
+        {% else %}
+          <div
+            style="
+              width:40px;
+              height:40px;
+              border-radius:50%;
+              background:#ddd;
+            "
+          ></div>
+        {% endif %}
+
+        <div>
+          <strong>{{ p.author.username }}</strong>
+
+          <div class="meta">
+            {{ p.created_at|date:"d.m.Y H:i" }}
+          </div>
+        </div>
+
+      </div>
+
+
+      {% if p.content %}
+        <div
+          style="
+            margin-top:12px;
+            font-size:15px;
+            color:#222;
+            line-height:1.6;
+            white-space:pre-line;
+          "
+        >
+          {{ p.content }}
+        </div>
+      {% endif %}
+
+      {% if p.recipe %}
+
+        <div class="mt10">
+
+          <div
+            style="
+              font-weight:600;
+              margin-bottom:8px;
+              font-size:18px;
+            "
+          >
+            <a
+              href="/recipes/{{ p.recipe.id }}/"
+              style="
+                text-decoration:none;
+                color:inherit;
+              "
+            >
+              {{ p.recipe.title }}
+            </a>
+          </div>
+
+          {% if p.recipe.image %}
+            <img
+              src="{{ p.recipe.image.url }}"
+              style="
+                width:100%;
+                max-width:400px;
+                border-radius:10px;
+              "
+            >
+          {% endif %}
+
+        </div>
+
+      {% endif %}
+
+      {% if p.images.all %}
+        <div class="mt10">
+
+          {% for img in p.images.all %}
+            <img
+              src="{{ img.image.url }}"
+              style="
+                max-width:220px;
+                border-radius:8px;
+                margin-right:5px;
+              "
+            >
+          {% endfor %}
+
+        </div>
+      {% endif %}
+
+      <div class="mt10">
+
+        <button
+          class="btn btn--ghost"
+          onclick="likePost({{ p.id }})"
+        >
+          👍
+        </button>
+
+        <span id="likes-{{ p.id }}">
+          {{ p.likes.count }} лайків
+        </span>
+
+      </div>
+
+      <div class="mt10">
+
+        <div id="comments-{{ p.id }}">
+
+          {% for c in p.comments.all %}
+
+            <div
+              style="
+                display:flex;
+                gap:10px;
+                margin-bottom:10px;
+              "
+            >
+
+              {% if c.user.profile and c.user.profile.avatar %}
+                <img
+                  src="{{ c.user.profile.avatar.url }}"
+                  style="
+                    width:32px;
+                    height:32px;
+                    border-radius:50%;
+                    object-fit:cover;
+                  "
+                >
+              {% else %}
+                <div
+                  style="
+                    width:32px;
+                    height:32px;
+                    border-radius:50%;
+                    background:#ddd;
+                  "
+                ></div>
+              {% endif %}
+
+              <div>
+
+                <strong>{{ c.user.username }}</strong>
+
+                <div
+                  style="
+                    font-size:12px;
+                    color:#777;
+                  "
+                >
+                  {{ c.created_at|date:"d.m.Y H:i" }}
+                </div>
+
+                <div style="margin-top:3px;">
+                  {{ c.text }}
+                </div>
+
+              </div>
+
+            </div>
+
+          {% endfor %}
+
+        </div>
+
+        <div
+          style="
+            display:flex;
+            gap:5px;
+            margin-top:10px;
+          "
+        >
+
+          <input
+            type="text"
+            id="comment-input-{{ p.id }}"
+            class="input"
+            placeholder="Написати коментар..."
+          >
+
+          <button
+            class="btn btn--ghost"
+            onclick="addComment({{ p.id }})"
+          >
+            ➤
+          </button>
+
+        </div>
+
+      </div>
+
+      {% if p.recipe %}
+        <div class="mt10">
+
+          <a
+            href="/recipes/add-from-post/{{ p.id }}/"
+            class="btn btn--primary"
+          >
+            ➕ Додати до моїх рецептів
+          </a>
+
+        </div>
+      {% endif %}
+
+    </div>
+
+  {% empty %}
+
+    <p>Постів немає.</p>
+
+  {% endfor %}
+
+</section>
+
+
+<script>
+
+async function likePost(id){
+
+    const res = await fetch(`/social/like-post/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        }
+    });
+
+    const data = await res.json();
+
+    if(data.success){
+        document.getElementById(`likes-${id}`).innerText =
+            data.count + " лайків";
+    }
+}
+
+
+async function addComment(postId){
+
+    const input =
+        document.getElementById(`comment-input-${postId}`);
+
+    const text = input.value;
+
+    if(!text) return;
+
+    const res = await fetch(`/social/comment/${postId}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: `text=${encodeURIComponent(text)}`
+    });
+
+    const data = await res.json();
+
+    if(data.success){
+
+        const box =
+            document.getElementById(`comments-${postId}`);
+
+        box.innerHTML += `
+        <div style="
+            display:flex;
+            gap:10px;
+            margin-bottom:10px;
+        ">
+
+            <div style="
+                width:32px;
+                height:32px;
+                border-radius:50%;
+                background:#ddd;
+            "></div>
+
+            <div>
+
+                <strong>${data.user}</strong>
+
+                <div style="
+                    font-size:12px;
+                    color:#777;
+                ">
+                    щойно
+                </div>
+
+                <div style="margin-top:3px;">
+                    ${data.text}
+                </div>
+
+            </div>
+
+        </div>
+        `;
+
+        input.value = "";
+    }
+}
+
+</script>
+
+{% endblock %}

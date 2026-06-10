@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card" style="max-width:500px; margin:0 auto;">
+
+    <h2 style="margin-bottom:20px;">Реєстрація</h2>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <!-- Username -->
+        <label>Логін</label>
+        {{ form.username }}
+
+        <!-- Password -->
+        <label class="mt10">Пароль</label>
+        {{ form.password1 }}
+
+        <!-- Confirm -->
+        <label class="mt10">Підтвердження пароля</label>
+        {{ form.password2 }}
+
+        <!-- Errors -->
+        {% if form.errors %}
+            <div class="mt10" style="color:red; font-size:14px;">
+                {{ form.errors }}
+            </div>
+        {% endif %}
+
+        <button class="btn btn--primary mt20" style="width:100%;">
+            ✅ Зареєструватися
+        </button>
+
+    </form>
+
+    <div class="mt15" style="text-align:center; font-size:14px;">
+        Вже маєш акаунт?
+        <a href="/accounts/login/">Увійти</a>
+    </div>
+
+</div>
+
+{% endblock %}

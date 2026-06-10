@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="card" style="max-width:600px; margin: 0 auto;">
+
+  <h2>⭐ Відгук на рецепт</h2>
+
+  <h3 class="mt10">{{ recipe.title }}</h3>
+
+  {% if form.errors %}
+    <div class="card mt10" style="background:#ffe6e6; color:#c0392b;">
+      ❌ Перевірте правильність введених даних
+    </div>
+  {% endif %}
+
+
+  <form method="post" class="mt10">
+    {% csrf_token %}
+
+    <div class="form-group">
+      <label>⭐ Оцінка (1–5)</label>
+      {{ form.rating }}
+    </div>
+
+    <div class="form-group mt10">
+      <label>Коментар</label>
+      {{ form.comment }}
+    </div>
+
+    <button class="btn btn--primary mt10" type="submit">
+      💾 Зберегти відгук
+    </button>
+  </form>
+
+  <div class="mt20">
+    <a href="/recipes/{{ recipe.id }}/" class="btn btn--ghost">
+       Назад до рецепта
+    </a>
+  </div>
+
+</section>
+
+{% endblock %}
